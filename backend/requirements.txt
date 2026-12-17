@@ -1,0 +1,11 @@
+flask
+pymongo[srv]
+mongomock
+pytest
+flask-limiter
+argon2-cffi
+python-dotenv
+waitress
+gunicorn
+pillow
+pydantic
