@@ -29,7 +29,19 @@ import {
   weight,
   label,
 } from "./shared";
-import { Farm, Cut } from "./art";
+import { Ride } from "./Ride";
+import {
+  ChevronDown,
+  Sparkles,
+  LayoutGrid,
+  Drumstick,
+  Beef,
+  ChefHat,
+  CookingPot,
+  Bird,
+  Feather,
+} from "lucide-react";
+import { Cut } from "./art";
 
 type Line = { product: string; weight: number; qty: number };
 const useCart = create(
@@ -62,8 +74,18 @@ export function Product({ p, add, details }) {
   const [w, set] = useState(p.minimum);
   return (
     <article className="product">
-      <button className="pic" onClick={() => details(p)}>
+      <button
+        aria-label={"View " + p.name}
+        className="pic"
+        onClick={() => details(p)}
+      >
         <Cut p={p} />
+        {p.featured && (
+          <span className="pick">
+            <Sparkles size={14} />
+            Featured
+          </span>
+        )}
       </button>
       <div className="stack pad">
         <h3>{p.name}</h3>
@@ -81,6 +103,19 @@ export function Product({ p, add, details }) {
       </div>
     </article>
   );
+}
+function iconFor(name: string) {
+  const Icon =
+    {
+      "All cuts": LayoutGrid,
+      "Curry cuts": CookingPot,
+      Boneless: Beef,
+      Legs: Drumstick,
+      Wings: Feather,
+      Mince: ChefHat,
+      Whole: Bird,
+    }[name] || Drumstick;
+  return <Icon size={18} />;
 }
 export default function Shop() {
   const { items, pin } = useCart();
@@ -177,7 +212,7 @@ export default function Shop() {
             onClick={() => show("Delivery area")}
           >
             <MapPin size={18} />
-            {pin || "Check PIN"}
+            {pin || "Delivery PIN"} <ChevronDown size={15} />
           </button>
           <button className="quiet" onClick={() => show("Track order")}>
             <Package size={19} /> Track order
@@ -197,10 +232,11 @@ export default function Shop() {
       </header>
       <main className="wrap">
         <section className="hero">
-          <Farm />
+          <Ride />
           <div className="copy">
             <div className="eyebrow">
-              {open ? "FRESHKART   /   LOCAL DELIVERY" : "STORE CLOSED"}
+              <span className={open ? "live" : "offline"} />
+              {open ? "Local chicken delivery" : "STORE CLOSED"}
             </div>
             <h1>
               Fresh cuts.
@@ -213,7 +249,7 @@ export default function Shop() {
                 : "Choose your cut and weight. Pay on delivery."}
             </p>
             <a className="cta" href="#shop">
-              Shop chicken
+              Shop chicken <ShoppingBag size={18} />
             </a>
           </div>
         </section>
@@ -236,7 +272,7 @@ export default function Shop() {
         </div>
         <section id="shop">
           <div className="row heading">
-            <h2>Shop fresh cuts</h2>
+            <h2>Explore our cuts</h2>
             <div className="tools">
               <label className="search">
                 <Search size={18} />
@@ -264,7 +300,11 @@ export default function Shop() {
                 key={c._id}
                 onClick={() => filter(c._id)}
               >
-                {c.image && <img width="26" src={c.image} />}
+                {c.image ? (
+                  <img width="26" src={c.image} alt="" />
+                ) : (
+                  iconFor(c.name)
+                )}
                 {c.name}
               </button>
             ))}

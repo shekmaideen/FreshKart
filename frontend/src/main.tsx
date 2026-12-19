@@ -5,6 +5,7 @@ import { lazy, Suspense } from "react";
 import { client } from "./shared";
 import Shop from "./shop";
 import "./style.css";
+import "./modern.css";
 const Portal = lazy(() => import("./portal"));
 createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={client}>
