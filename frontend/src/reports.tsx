@@ -72,7 +72,12 @@ export function Stats({ data: d, admin }) {
             <BarChart data={chart} layout="vertical">
               <XAxis type="number" allowDecimals={false} />
               <YAxis type="category" dataKey="name" width={125} fontSize={14} />
-              <Bar dataKey="orders" fill="#21734d" radius={6} />
+              <Bar
+                isAnimationActive={false}
+                dataKey="orders"
+                fill="#21734d"
+                radius={6}
+              />
               <Tooltip />
             </BarChart>
           </ResponsiveContainer>
@@ -154,15 +159,13 @@ export function Reports({ d }) {
       };
     });
   if (type === "Inventory")
-    records = d.inventory_logs
-      .filter(within)
-      .map((x) => ({
-        date: day(x),
-        product: x.name,
-        change: x.delta,
-        balance: x.balance,
-        reason: x.reason,
-      }));
+    records = d.inventory_logs.filter(within).map((x) => ({
+      date: day(x),
+      product: x.name,
+      change: x.delta,
+      balance: x.balance,
+      reason: x.reason,
+    }));
   if (type === "Riders")
     records = d.delivery_personnel.map((r) => ({
       rider: r.name,
@@ -182,15 +185,13 @@ export function Reports({ d }) {
         ) / 100,
     }));
   if (["Collections", "Settlements"].includes(type))
-    records = d[type.toLowerCase()]
-      .filter(within)
-      .map((c) => ({
-        date: day(c),
-        order: c.number,
-        rider: d.delivery_personnel.find((r) => r._id === c.rider)?.name,
-        method: c.method,
-        amount: c.amount / 100,
-      }));
+    records = d[type.toLowerCase()].filter(within).map((c) => ({
+      date: day(c),
+      order: c.number,
+      rider: d.delivery_personnel.find((r) => r._id === c.rider)?.name,
+      method: c.method,
+      amount: c.amount / 100,
+    }));
   return (
     <>
       <div className="actions">

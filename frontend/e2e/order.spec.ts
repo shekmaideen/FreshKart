@@ -14,6 +14,15 @@ test("shop to settlement", async ({ page: p }) => {
     await click("Sign in");
   };
   await login("admin", "FreshDemo!2026");
+  await click("Areas");
+  await click("Edit");
+  await click("Draw another zone");
+  const canvas=p.locator('.zone-map')
+  for(const [x,y] of [[80,100],[125,100],[125,142]])await canvas.click({position:{x,y}})
+  await canvas.screenshot({path:"test-results/zones.png"})
+  await click("Finish zone")
+  await click("Save")
+  await expect(p.getByText(/2 mapped zones/)).toBeVisible()
   await click("Products");
   await click("Add Product");
   await fill("sku", "TEST");
@@ -23,12 +32,23 @@ test("shop to settlement", async ({ page: p }) => {
   await click("Save");
   await expect(p.getByText("Test Fillet")).toBeVisible();
   await p.setViewportSize({ width: 390, height: 844 });
+  await p
+    .context()
+    .setGeolocation({ latitude: 8.805, longitude: 78.145, accuracy: 12 });
+  await p.context().grantPermissions(["geolocation"]);
   await p.goto("/");
+  await expect(p.getByText(/Delivery available .* Thoothukudi/)).toBeVisible();
+  await click("Choose on map");
+  await expect(p.locator(".zone-map")).toBeVisible();
+  await expect(p.getByText("Open in Google Maps")).toHaveAttribute(
+    "href",
+    /maps.*Thoothukudi/,
+  );
+  await click("Close");
   await p.getByPlaceholder("Search chicken").fill("Test Fillet");
   await p.getByLabel("Weight for Test Fillet").selectOption("500");
   await click("Add to cart");
-  await fill("pin", "500001");
-  await click("Check delivery");
+
   await click("Checkout");
   for (const [k, v] of Object.entries({
     name: "Test buyer",
@@ -45,6 +65,10 @@ test("shop to settlement", async ({ page: p }) => {
   await click("Confirmed");
   await expect(p.getByText(/Demo rider/).first()).toBeVisible();
   await login("rider", "RiderDemo!2026");
+  await expect(p.getByText("Directions")).toHaveAttribute(
+    "href",
+    /maps.*dir.*destination=.*8.805.*78.145/,
+  );
   await click("Accepted");
   await expect(p.getByText(/· Accepted/)).toBeVisible();
   await p.goto("/admin");

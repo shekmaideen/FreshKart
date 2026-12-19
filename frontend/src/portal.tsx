@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { ZoneEditor } from "./Zones";
+import { useState, useEffect, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Brand,
@@ -96,6 +97,92 @@ function Importer({ refresh }) {
 }
 
 export default function Portal({ role }) {
+  return <SessionGate key={role} role={role} />;
+}
+
+function SessionGate({ role }) {
+  const [state, setState] = useState<"checking" | "login" | "ready">(
+    "checking",
+  );
+  const [notice, setNotice] = useState("");
+  const enter = useCallback(
+    (data) => {
+      client.setQueryData([role], data);
+      setState("ready");
+    },
+    [role],
+  );
+  const clear = useCallback(() => {
+    client.removeQueries({ queryKey: [role] });
+    setState("login");
+  }, [role]);
+  // Check an existing session once. The login screen has no query observer.
+  useEffect(() => {
+    let active = true;
+    get(role + "/data")
+      .then((data) => {
+        if (active) enter(data);
+      })
+      .catch((e) => {
+        if (!active) return;
+        if (e?.response?.status !== 401) setNotice(error(e));
+        clear();
+      });
+    return () => {
+      active = false;
+    };
+  }, [role, enter, clear]);
+  if (state === "checking")
+    return <main className="login">Checking session…</main>;
+  if (state === "ready") return <Dashboard role={role} clear={clear} />;
+  return (
+    <main className="login panel stack">
+      <Brand />
+      <h2>{role === "admin" ? "Shop admin" : "Delivery partner"}</h2>
+      <form
+        className="stack"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const form = e.currentTarget;
+          const submit = form.querySelector("button")!;
+          if (submit.disabled) return;
+          const fields = new FormData(form);
+          submit.disabled = true;
+          setNotice("");
+          try {
+            await post(role + "/login", {
+              login: fields.get("login"),
+              password: fields.get("password"),
+            });
+            enter(await get(role + "/data"));
+          } catch (err) {
+            setNotice(error(err));
+          } finally {
+            submit.disabled = false;
+          }
+        }}
+      >
+        <label>
+          Login
+          <input name="login" autoComplete="username" required />
+        </label>
+        <label>
+          Password
+          <input
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+          />
+        </label>
+        {notice && <div role="alert">{notice}</div>}
+        <button type="submit">Sign in</button>
+      </form>
+    </main>
+  );
+}
+
+function Dashboard({ role, clear }) {
   const admin = role === "admin";
   const [tab, go] = useState("Dashboard"),
     [msg, warn] = useState(""),
@@ -104,10 +191,26 @@ export default function Portal({ role }) {
     [date, filter] = useState(""),
     [status, choose] = useState(""),
     [page, paginate] = useState(0);
+  const accessDenied = (e: any) => [401, 403].includes(e?.response?.status);
+  const liveTab = [
+    "Dashboard",
+    "Orders",
+    "Assigned",
+    "Active",
+    "Notifications",
+    "Collections",
+    "Settlements",
+  ].includes(tab);
   const q = useQuery({
     queryKey: [role],
     queryFn: () => get(role + "/data"),
-    refetchInterval: 5000,
+    refetchOnMount: false,
+    refetchInterval: ({ state }) =>
+      state.data && !accessDenied(state.error) && liveTab && !edit
+        ? 5000
+        : false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
   const d = q.data;
   const send = (path, data = {}) => post(role + "/" + path, data);
@@ -121,29 +224,12 @@ export default function Portal({ role }) {
       warn(error(e));
     }
   }
-  function clear() {
-    client.removeQueries({ queryKey: [role] });
-    location.reload();
-  }
-  if (q.isLoading) return <main className="login">Loading…</main>;
-  if (!d || q.error)
-    return (
-      <main className="login panel stack">
-        <Brand />
-        <h2>{admin ? "Shop admin" : "Delivery partner"}</h2>
-        {(q.error as any)?.response?.status !== 401 && q.error && (
-          <p role="alert">{error(q.error)}</p>
-        )}
-        <Form
-          fields="login password:password"
-          button="Sign in"
-          submit={async (v) => {
-            await send("login", v);
-            await refresh();
-          }}
-        />
-      </main>
-    );
+  const [zones, setZones] = useState([]);
+  const expired = accessDenied(q.error);
+  useEffect(() => {
+    if (expired) clear();
+  }, [expired, clear]);
+  if (!d || expired) return null;
   const menu = [
     "Dashboard",
     ...(admin
@@ -182,6 +268,7 @@ export default function Portal({ role }) {
     );
   });
   const title = edit?.kind;
+
   const data = edit?.record || {};
   async function save(v) {
     if (title === "Inventory")
@@ -216,6 +303,7 @@ export default function Portal({ role }) {
       });
     else {
       const body = { ...v };
+      if (title === "Areas") body.zones = zones;
       if (title === "Products") body.price = Math.round(v.price * 100);
       if (v.photo?.length) {
         const f = new FormData();
@@ -229,6 +317,7 @@ export default function Portal({ role }) {
     await refresh();
   }
   function modal(kind, record = {}) {
+    setZones((record as any).zones || []);
     open({ kind, record, key: crypto.randomUUID() });
   }
   function orderCard(o) {
@@ -266,9 +355,20 @@ export default function Portal({ role }) {
                 target="_blank"
                 rel="noreferrer"
                 href={
-                  "https://www.google.com/maps/search/?api=1&query=" +
+                  "https://www.google.com/maps/dir/?api=1&destination=" +
                   encodeURIComponent(
-                    [o.house, o.street, o.area, o.pin].join(", "),
+                    o.point
+                      ? o.point.join(",")
+                      : [
+                          o.house,
+                          o.street,
+                          o.area,
+                          ...(o.pin === "628001"
+                            ? ["Thoothukudi", "Tamil Nadu"]
+                            : []),
+                          o.pin,
+                          "India",
+                        ].join(", "),
                   )
                 }
               >
@@ -317,6 +417,7 @@ export default function Portal({ role }) {
             className={tab === t ? "active" : ""}
             onClick={() => {
               go(t);
+              if (t !== tab) void refresh();
               warn("");
               search("");
               filter("");
@@ -348,6 +449,12 @@ export default function Portal({ role }) {
             </button>
           )}
         </div>
+        {q.error && (
+          <div className="row" role="status">
+            Updates paused. Showing the last available data.
+            <button onClick={() => void refresh()}>Retry</button>
+          </div>
+        )}
         {msg && <p role="alert">{msg}</p>}
         {tab === "Dashboard" && (
           <>
@@ -419,6 +526,13 @@ export default function Portal({ role }) {
         )}
         {kinds[tab] && tab !== "Settings" && (
           <>
+            {tab === "Areas" && (
+              <p>
+                Draw one or more delivery zones for each PIN. Only locations
+                inside active zones can order. Edit an area to change its
+                boundaries or pause delivery.
+              </p>
+            )}
             {tab !== "Inventory" && (
               <button onClick={() => modal(tab)}>
                 Add {tab.slice(0, -1).replace("Categorie", "Category")}
@@ -432,7 +546,7 @@ export default function Portal({ role }) {
                   </b>
                   {x.pin && (
                     <span>
-                      {x.pin} · ₹{x.fee}
+                      {x.pin} · {x.zones?.length || 0} mapped zones · ₹{x.fee}
                     </span>
                   )}
                   {x.sku && (
@@ -608,6 +722,9 @@ export default function Portal({ role }) {
             }}
             submit={save}
           >
+            {title === "Areas" && (
+              <ZoneEditor zones={zones} setZones={setZones} />
+            )}
             {title === "Settlement" && (
               <p>Confirm {money(data.amount)} received by the shop.</p>
             )}

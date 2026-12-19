@@ -10,7 +10,7 @@ Use /api/v1 as prefix. All POST requests require the configured Origin and X-Fre
 | GET /store | None | Store details, hours, open flag, active categories and products with delivered pack counts |
 | GET /images/{id} | Image ID | JPEG |
 | GET /area/{pin} | Six digits | Area, minimum, fee, free threshold and ETA |
-| POST /quote | pin, items array of product ID under product, weight and qty | Priced lines, subtotal, fee, discount, minimum, total and ETA |
+| POST /quote | pin, point [latitude, longitude], items array of product ID under product, weight and qty | Priced lines, subtotal, fee, discount, minimum, total and ETA |
 | POST /orders | Quote input plus name, mobile, house, street, area, optional landmark and instructions, method Cash or UPI, total and unique key | Order and guest cookie |
 | GET /history | Guest cookie | Orders on this browser |
 | POST /track | number and mobile | Matching order |
@@ -45,3 +45,7 @@ Save accepts full records. Archive catalogue items by setting active false.
 - settings — _id store, name, address, contact, opening, closing, deliveryStart, deliveryEnd, closed, autoAccept, autoAssign, fee, minimum, free, eta, discount, offer, fssai, gstin, privacy, terms, cancellation, refund.
 
 Filtering, order pagination, reports and CSV downloads currently run in the UI over role-scoped responses.
+
+## Mapped delivery zones
+
+GET /boundaries returns active public service polygons. POST /coverage takes point as [latitude, longitude] and returns available and, on a match, pin and name. Both /quote and /orders require point and matching pin. GET /area/{pin} only returns the fee rule. POST /admin/save/delivery_areas accepts zones as a list of polygons, each with 3 to 120 coordinate pairs. Active areas require one or more valid zones.

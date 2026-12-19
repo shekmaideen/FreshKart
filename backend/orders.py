@@ -5,7 +5,7 @@ import json
 
 def quote():
     d = g.data
-    a = area(d.get("pin"))
+    a = area(d.get("pin"), d.get("point"), strict=True)
     s = settings()
     check(isopen(s), "Store is closed")
     lines = d.get("items")
@@ -46,6 +46,7 @@ def quote():
         minimum=a["minimum"] * 100,
         eta=a["eta"],
         pin=a["pin"],
+        point=d["point"],
     )
 
 
@@ -123,7 +124,11 @@ def confirm(o):
 
 
 def public(o):
-    return {k: v for k, v in o.items() if k not in ("key", "guest", "history", "rider")}
+    return {
+        k: v
+        for k, v in o.items()
+        if k not in ("key", "guest", "history", "rider", "point")
+    }
 
 
 def guest():

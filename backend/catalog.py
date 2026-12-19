@@ -1,4 +1,5 @@
 from core import *
+from zones import validate_zones, includes
 import csv, io, base64
 from decimal import Decimal
 from PIL import Image
@@ -32,10 +33,15 @@ def isopen(s):
     )
 
 
-def area(pin):
+def area(pin, location=None, strict=False):
     check(re.fullmatch("[1-9][0-9]{5}", string(pin)), "Enter a six-digit PIN")
     a = one("delivery_areas", pin=pin, active=True)
     check(a, "Delivery unavailable for this PIN")
+    if strict:
+        check(
+            includes(a, location),
+            "Delivery unavailable at this point. Select another location.",
+        )
     return {
         k: a.get(k, settings().get(k))
         for k in ("pin", "name", "fee", "minimum", "free", "eta")
@@ -172,6 +178,7 @@ def save(kind):
         if kind == "delivery_areas":
             check(re.fullmatch("[1-9][0-9]{5}", string(d.get("pin"))), "Invalid PIN")
             data["pin"] = d["pin"]
+            data["zones"] = validate_zones(d.get("zones", []), data["active"], id)
         else:
             check(id == "store")
             for k in "opening closing deliveryStart deliveryEnd".split():

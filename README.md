@@ -11,9 +11,9 @@ Double-click **Start FreshKart.cmd**, leave its window open and visit http://127
 | /admin | admin | FreshDemo!2026 |
 | /delivery | rider | RiderDemo!2026 |
 
-The sample PIN is **500001**. Put at least ₹100 of chicken in the cart. Delivery is ₹35 below ₹500 after discounts. Use a ten-digit sample mobile beginning with 6–9. Payment is recorded manually. No funds move.
+The sample PIN is **628001**. Put at least ₹100 of chicken in the cart. Delivery is ₹35 below ₹500 after discounts. Use a ten-digit sample mobile beginning with 6–9. Payment is recorded manually. No funds move.
 
-1. At / select a pack, check the PIN in the cart and submit guest checkout. Keep the order number. My orders uses an HTTP-only cookie on this browser for 90 days.
+1. At / select a pack, confirm a delivery point inside the green zone in the cart and submit guest checkout. Keep the order number. My orders uses an HTTP-only cookie on this browser for 90 days.
 2. Open /admin in another tab. Confirm the order. The active rider with the fewest open orders is assigned. If necessary use Assign to select an available rider.
 3. In /delivery accept it. In /admin mark Preparing then Ready.
 4. In /delivery mark Picked up and Out for delivery. Record the amount actually received and confirm it. Mark Delivered separately.
@@ -49,3 +49,10 @@ Playwright uses local Microsoft Edge and a transient test service on 5178. For V
 6. For a temporary HTTPS demonstration, use a separate staging database, strong staging accounts and a named Cloudflare Tunnel protected by Access. Route its staging hostname to http://127.0.0.1:5055 and use that HTTPS hostname for PUBLIC_ORIGIN. Run cloudflared tunnel run with your configured tunnel name. Stop the tunnel and revoke access after the demo. Never expose the local seeded demo. No tunnel or live deployment has been created.
 
 See [API](docs/API.md) and [verification notes](docs/STATUS.md).
+
+
+## Delivery area controls
+
+In /admin open Areas. Edit the demo PIN 628001 and remove the example rectangle before adding your real service streets. Use Draw another zone, tap the corners in order, Finish zone, and Save. Multiple separated polygons can share the same PIN, fees and times. Use Add Area for another PIN. Turn Active off and Save to pause an entire PIN. Existing areas without boundaries need a drawing before they can serve orders. Do not treat the demo shape as a postal boundary.
+
+The customer can grant location permission or tap a point on the map. Previously granted permission enables a fresh check on page load. For low accuracy or blocked permission use the map. Customers should verify the drop-off point in the cart. Geographic checks use the selected point, not the typed address. The shop checks the point again at checkout and saves it with the order for staff directions. Map tiles come from OpenStreetMap via Leaflet and Google Maps handles external navigation. Review map hosting, privacy disclosures, order retention and customer consent before production.

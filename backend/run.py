@@ -14,7 +14,7 @@ def panel(role):
             notifications=rows("notifications", recipient="admin" if admin else me)[
                 :100
             ],
-            orders=[public(o) for o in rows("orders", **f)],
+            orders=[dict(public(o), point=o.get("point")) for o in rows("orders", **f)],
             collections=rows("cod_collections", **f),
             settlements=rows("cod_settlements", **f),
         )
@@ -155,8 +155,11 @@ def seed():
     db.delivery_areas.insert_one(
         dict(
             _id=uid(),
-            pin="500001",
-            name="Demo area",
+            pin="628001",
+            name="Thoothukudi",
+            zones=[
+                [[8.793, 78.133], [8.793, 78.158], [8.815, 78.158], [8.815, 78.133]]
+            ],
             minimum=100,
             free=500,
             fee=35,

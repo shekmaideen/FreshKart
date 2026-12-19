@@ -58,3 +58,21 @@ def test_unassigned():
     post("admin/order", 400, id=o["_id"], action="ready")
     post("admin/order", id=o["_id"], action="cancelled")
     assert db.products.find_one({"sku": "FK00"})["stock"] == 12000
+
+
+def test_zones():
+    login()
+    p = [8.805, 78.145]
+    assert post("coverage", point=p)["available"]
+    assert not post("coverage", point=[8.85, 78.145])["available"]
+    post("orders", 400, **dict(cart(), point=None))
+    post("orders", 400, **dict(cart(), point=[8.85, 78.145]))
+    a = db.delivery_areas.find_one()
+    post("admin/save/delivery_areas", 400, **dict(a, zones=[[[0, 0], [0, 1], [0, 2]]]))
+    post("admin/save/delivery_areas", **dict(a, active=False))
+    assert not post("coverage", point=p)["available"]
+    post("orders", 400, **cart())
+    second = [[8.84, 78.14], [8.86, 78.14], [8.86, 78.16], [8.84, 78.16]]
+    post("admin/save/delivery_areas", **dict(a, zones=a["zones"] + [second]))
+    assert post("coverage", point=[8.85, 78.145])["available"]
+    assert not post("coverage", point=[8.83, 78.145])["available"]

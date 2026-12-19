@@ -1,3 +1,4 @@
+import { useCoverage, LocationPicker } from "./Zones";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { create } from "zustand";
@@ -43,9 +44,12 @@ import {
 } from "lucide-react";
 import { Cut } from "./art";
 
+const city = "Thoothukudi, Tamil Nadu, India";
+const mapsLink =
+  "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(city);
 type Line = { product: string; weight: number; qty: number };
 const useCart = create(
-  persist(() => ({ items: [] as Line[], pin: "" }), { name: "freshkart.v1" }),
+  persist(() => ({ items: [] as Line[] }), { name: "freshkart.v1" }),
 );
 function Weights({ p, value, change }) {
   return (
@@ -118,7 +122,9 @@ function iconFor(name: string) {
   return <Icon size={18} />;
 }
 export default function Shop() {
-  const { items, pin } = useCart();
+  const { items } = useCart();
+  const location = useCoverage();
+  const { pin, point } = location;
   const [mode, show] = useState(""),
     [search, find] = useState(""),
     [cat, filter] = useState(""),
@@ -127,19 +133,24 @@ export default function Shop() {
     [receipt, view] = useState<any>(),
     [err, warn] = useState("");
   const [key, newKey] = useState(() => crypto.randomUUID());
-  const store = useQuery({ queryKey: ["store"], queryFn: () => get("store") });
+  const store = useQuery({
+    queryKey: ["store"],
+    refetchInterval: mode ? false : 20000,
+    queryFn: () => get("store"),
+  });
   const area = useQuery({
     queryKey: ["area", pin],
     queryFn: () => get("area/" + pin),
     enabled: !!pin,
   });
   const quote = useQuery({
-    queryKey: ["quote", items, pin],
-    queryFn: () => post("quote", { items, pin }),
+    queryKey: ["quote", items, pin, point],
+    queryFn: () => post("quote", { items, pin, point }),
     enabled: !!pin && !!items.length && ["Cart", "Checkout"].includes(mode),
   });
   const history = useQuery({
     queryKey: ["history"],
+    refetchInterval: 20000,
     queryFn: () => get("history"),
     enabled: mode === "My orders",
   });
@@ -190,18 +201,7 @@ export default function Shop() {
     show("");
     warn("");
   }
-  const pinForm = (
-    <Form
-      fields="pin:text:Delivery_PIN"
-      initial={{ pin }}
-      button="Check delivery"
-      submit={async (d) => {
-        if (!/^[1-9]\d{5}$/.test(d.pin)) throw Error("Enter six digits");
-        await get("area/" + d.pin);
-        useCart.setState({ pin: d.pin });
-      }}
-    />
-  );
+  const pinForm = <LocationPicker location={location} />;
   return (
     <>
       <header>
@@ -212,7 +212,7 @@ export default function Shop() {
             onClick={() => show("Delivery area")}
           >
             <MapPin size={18} />
-            {pin || "Delivery PIN"} <ChevronDown size={15} />
+            {pin || "Thoothukudi"} <ChevronDown size={15} />
           </button>
           <button className="quiet" onClick={() => show("Track order")}>
             <Package size={19} /> Track order
@@ -231,6 +231,31 @@ export default function Shop() {
         </div>
       </header>
       <main className="wrap">
+        <section className="location-strip row">
+          <div role="status">
+            <b>
+              {area.isError
+                ? "Delivery area changed. Check your location again."
+                : location.msg || "Do we deliver to your address?"}
+            </b>
+            <br />
+            <small>
+              {pin
+                ? "Confirm the drop-off point in your cart."
+                : "FreshKart uses your location to check service. You can also choose a point on the map."}
+            </small>
+          </div>
+          <div className="actions">
+            <button className="quiet" onClick={() => show("Delivery area")}>
+              Choose on map
+            </button>
+            {!pin && (
+              <button disabled={location.busy} onClick={location.locate}>
+                Use my location
+              </button>
+            )}
+          </div>
+        </section>
         <section className="hero">
           <Ride />
           <div className="copy">
@@ -329,10 +354,18 @@ export default function Shop() {
             <Brand />
             <p>
               {s.address} {s.contact}
+              <a
+                className="block underline"
+                href={mapsLink}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Tuticorin, Tamil Nadu · Google Maps
+              </a>
             </p>
             {s.fssai && <p>FSSAI {s.fssai}</p>}
             {s.gstin && <p>GSTIN {s.gstin}</p>}
-            {demo && <p>Demo store · Try PIN 500001</p>}
+            {demo && <p>Demo store · Example service zone 628001</p>}
           </div>
           <div>
             <h3>Common questions</h3>
@@ -365,6 +398,9 @@ export default function Shop() {
           <div className="stack">
             {mode === "Delivery area" && (
               <>
+                <a href={mapsLink} target="_blank" rel="noreferrer">
+                  Open in Google Maps
+                </a>
                 {pinForm}
                 {area.data && (
                   <p>
@@ -372,7 +408,7 @@ export default function Shop() {
                     {area.data.minimum} minimum · {area.data.eta} minutes
                   </p>
                 )}
-                {demo && <small>Sample PIN 500001</small>}
+                {demo && <small>Example zone only · 628001</small>}
               </>
             )}
             {mode === "Product details" && (
@@ -439,7 +475,7 @@ export default function Shop() {
                     );
                   })}
                   {pinForm}
-                  {demo && !pin && <small>Demo PIN 500001</small>}
+                  {demo && !pin && <small>Demo zone · 628001</small>}
                   {q && (
                     <>
                       <Totals q={q} />
@@ -499,6 +535,7 @@ export default function Shop() {
                     view(
                       await post("orders", {
                         ...d,
+                        point,
                         items,
                         pin,
                         key,

@@ -9,7 +9,7 @@ export const api = axios.create({
   headers: { "X-FreshKart": "1" },
 });
 export const client = new QueryClient({
-  defaultOptions: { queries: { retry: false, refetchInterval: 20000 } },
+  defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
 });
 export const get = async (p: string) => (await api.get(p)).data;
 export const post = async (p: string, d: any = {}) =>

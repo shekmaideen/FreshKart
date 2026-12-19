@@ -409,3 +409,39 @@ em {
     transition: none !important;
   }
 }
+.location-strip {
+  margin: 16px 0 -10px;
+  padding: 14px 18px;
+  background: #ffffffd9;
+  border: 1px solid white;
+  border-radius: 20px;
+}
+.location-strip small {
+  font-size: 13px;
+}
+.zone-map {
+  isolation: isolate;
+  width: 100%;
+}
+.zone-map a {
+  font-size: 12px;
+}
+.zone-map .leaflet-control-zoom a {
+  font-size: 20px;
+}
+.location-strip button {
+  padding: 10px 12px;
+}
+@media (max-width: 720px) {
+  .location-strip {
+    margin-bottom: 12px;
+    padding: 12px;
+  }
+  .location-strip .actions {
+    gap: 3px;
+  }
+  .location-strip button {
+    font-size: 13px;
+    padding: 9px;
+  }
+}
